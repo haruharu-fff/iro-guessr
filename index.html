@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ja">
+    <head>
+        <title>色guessr</title>
+        <link rel="icon" type="image/png" href="icon.png">
+        <meta charset="utf-8" />
+    </head>
+    <body>
+        <div id="start">
+            <img src="logo.png" alt="ロゴ" style="width:50%;height:auto;">
+            <h1>遊び方</h1>
+            <p>色が表示されるので、その色のカラーコードを予想してください。</p>
+            <p>問題は全部で5問で、各問題についてR,G,Bそれぞれの値の誤差の二乗和がその問題のスコアとなります。</p>
+            <p>各問題のスコアの合計があなたのスコアになります。</p>
+            <p>スコアが小さいほど成績がよいです。</p>
+            <button
+            onclick="show_screen('game');game_init();">
+                <h1>スタート</h1>
+            </button>
+            <h2>バージョン履歴</h2>
+            <p>2025-09-10 実装</p>
+            <p>2025-09-11 公開</p>
+        </div>
+        <div id="game" style="display:none;">
+            <h1 id="question_number"></h1>
+            <div id="square" style="width:50vmin;height:50vmin;border:2px solid black"></div>
+            <div style="justify-content:center">
+                <div id="color_code_form">
+                    #<input type="text" id="color_code">
+                </div>
+                <div id="rgb_form" style="display:none">
+                    rgb(<input type="text" id="red">,<input type="text" id="green">,<input type="text" id="blue">)
+                </div>
+            </div>
+            <div style="padding:20px;justify-content:center;gap:10px;">
+            <button onclick="submit()">
+                <h1>submit</h1>
+            </button>
+            <button onclick="change_form_style()">
+                <h1>入力形式を変更</h1>
+            </button>
+            </div> 
+        </div>
+        <div id="result" style="display:none;">
+            <h1 id="score"></h1>
+            <a id="tweet_button" class="twitter-share-button">
+                <h1>結果をツイート</h1>            
+            </a>
+            <table id="result_table">
+                <thead>
+                    <tr>
+                        <th scope="col">正解の色</th>
+                        <th scope="col">正解の値</th>
+                        <th scope="col">あなたの提出した色</th>
+                        <th scope="col">あなたの提出した値</th>
+                        <th scope="col">スコア</th>
+
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td id="color0_correct"></td>
+                        <td id="color0_correct_code"></td>
+                        <td id="color0_guessed"></td>
+                        <td id="color0_guessed_code"></td>
+                        <td id="color0_score"></td>
+                    </tr>
+                    <tr>
+                        <td id="color1_correct"></td>
+                        <td id="color1_correct_code"></td>
+                        <td id="color1_guessed"></td>
+                        <td id="color1_guessed_code"></td>
+                        <td id="color1_score"></td>
+                    </tr>
+                    <tr>
+                        <td id="color2_correct"></td>
+                        <td id="color2_correct_code"></td>
+                        <td id="color2_guessed"></td>
+                        <td id="color2_guessed_code"></td>
+                        <td id="color2_score"></td>
+                    </tr>
+                    <tr>
+                        <td id="color3_correct"></td>
+                        <td id="color3_correct_code"></td>
+                        <td id="color3_guessed"></td>
+                        <td id="color3_guessed_code"></td>
+                        <td id="color3_score"></td>
+                    </tr>
+                    <tr>
+                        <td id="color4_correct"></td>
+                        <td id="color4_correct_code"></td>
+                        <td id="color4_guessed"></td>
+                        <td id="color4_guessed_code"></td>
+                        <td id="color4_score"></td>
+                    </tr>
+                </tbody>
+                <style>
+                    table, th, td {
+                        border: 1px solid black;
+                        border-collapse: collapse;
+                    }
+                    th, td {
+                        padding: 8px;
+                        text-align: center;
+                    }
+                </style>
+            </table>
+            <div style="padding:20px;justify-content:center;gap:10px;">
+                <button onclick="show_screen('game');game_init();">
+                <h1>もう一度遊ぶ</h1>
+                </button>
+                <button onclick="change_form_style()">
+                    <h1>表示形式を変更</h1>
+                </button>
+            </div>
+        </div>
+        <script type="text/javascript">
+            let current_screen="start";
+
+            function show_screen(screen_name){
+                document.getElementById("start").style.display="none";
+                document.getElementById("game").style.display="none";
+                document.getElementById("result").style.display="none";
+                document.getElementById(`${screen_name}`).style.display="block";
+                current_screen=screen_name;
+            }
+        
+            let question_number=1;
+            let form_style="color_code";
+            let correct_colors=[];
+            let guessed_colors=[];
+            function game_init(){
+                question_number=1;
+                correct_colors=[];
+                guessed_colors=[];
+                for (let i=0;i<5;i++){
+                    correct_colors.push([Math.floor(Math.random()*256),Math.floor(Math.random()*256),Math.floor(Math.random()*256)])
+                }
+                make_question();
+            }
+            function change_form_style(){
+                if (form_style==="color_code") {
+                    form_style="rgb_tuple"
+                    document.getElementById("color_code_form").style="display:none;"
+                    document.getElementById("rgb_form").style="display:block;"
+                    make_result_table();
+                } else if (form_style==="rgb_tuple") {
+                    form_style="color_code"
+                    document.getElementById("color_code_form").style="display:block;"
+                    document.getElementById("rgb_form").style="display:none;";
+                    make_result_table();
+                };
+            }
+            function make_question(){
+                document.getElementById("question_number").textContent=`第${question_number}問/全5問`
+                document.getElementById("square").style.backgroundColor=`rgb(${correct_colors[question_number-1][0]},${correct_colors[question_number-1][1]},${correct_colors[question_number-1][2]})`      
+            }
+            function guess(color){
+                guessed_colors.push(color);
+                question_number++;
+            }
+            function is_RGB_valid(rgb){
+                for (let i=0;i<3;i++){
+                    if (isNaN(rgb[i]) || rgb[i]<0 || rgb[i]>255) return false;
+                }
+                return true;
+            }
+            function submit(){
+                // 形式をrgbのタプルに揃える
+                let submitted_RGB;
+                if (form_style==="color_code"){
+                    submitted_color_code=document.getElementById("color_code").value;
+                    if (submitted_color_code===""){
+                    }
+                    submitted_RGB=[parseInt(submitted_color_code.slice(0,2),16),parseInt(submitted_color_code.slice(2,4),16),parseInt(submitted_color_code.slice(4,6),16)]
+                } else {
+                    submitted_RGB=[parseInt(document.getElementById("red").value),parseInt(document.getElementById("green").value),parseInt(document.getElementById("blue").value)]
+                }
+
+                if (is_RGB_valid(submitted_RGB)){
+                    if (question_number<5){
+                        guessed_colors.push(submitted_RGB);
+                        question_number++;
+                        make_question();
+                    } else {
+                        guessed_colors.push(submitted_RGB);
+                        show_screen("result");
+                        document.getElementById("score").textContent=`Score:${calc_score()}`
+                        make_tweet_text();
+                        make_result_table();
+                    }
+                    document.getElementById("color_code").value="";
+                    document.getElementById("red").value="";
+                    document.getElementById("green").value="";
+                    document.getElementById("blue").value="";
+                } else {
+                    alert("有効な値を入力してください。")
+                }
+            }
+            function calc_score(){
+                let score=0;
+                for (let i=0;i<5;i++){
+                    for (let j=0;j<3;j++){
+                        score+=(correct_colors[i][j]-guessed_colors[i][j])**2;
+                    }
+                }
+                return score;
+            }
+            function to0x(x){
+                return x.toString(16).padStart(2,"0").toUpperCase()
+            }
+            function parse_RGB_to_text(rgb){
+                if (form_style==="color_code"){
+                    return "#"+to0x(rgb[0])+to0x(rgb[1])+to0x(rgb[2]);
+                } else {
+                    return "("+rgb[0].toString()+","+rgb[1].toString()+","+rgb[2].toString()+")";
+                }
+            }
+            function make_result_table(){
+                for (let i=0;i<5;i++){
+                    document.getElementById(`color${i}_correct`).style.backgroundColor=`rgb(${correct_colors[i][0]},${correct_colors[i][1]},${correct_colors[i][2]})`;
+                    document.getElementById(`color${i}_correct_code`).textContent=parse_RGB_to_text(correct_colors[i]);
+                    document.getElementById(`color${i}_guessed`).style.backgroundColor=`rgb(${guessed_colors[i][0]},${guessed_colors[i][1]},${guessed_colors[i][2]})`;
+                    document.getElementById(`color${i}_guessed_code`).textContent=parse_RGB_to_text(guessed_colors[i]);
+                    document.getElementById(`color${i}_score`).textContent=`${(guessed_colors[i][0]-correct_colors[i][0])**2+(guessed_colors[i][1]-correct_colors[i][1])**2+(guessed_colors[i][2]-correct_colors[i][2])**2}`;
+       
+                }
+            }
+            function make_tweet_text(){
+                let text="色guessrをプレイし、"+calc_score().toString()+"点でした！";
+                document.getElementById("tweet_button").href=`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=https://haruharu-fff.github.io/iro-guessr/&hashtags=${encodeURIComponent("色guessr")}&via=haruharu_RQA`;
+            }
+        </script>
+    </body>
+</html>
